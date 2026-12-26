@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ماشین‌حساب رهن و اجاره</title>
+<meta name="claude:search" content="ماشین‌حساب تبدیل رهن و اجاره. رهن کامل را حساب می‌کند، مبلغ کل را به رهن و اجاره تقسیم می‌کند، درصد افزایش می‌دهد و با اهرم چپ و راست رهن و اجاره را کم و زیاد می‌کند. Iranian rent and deposit calculator.">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#e9eef2;--card:#fff;--ink:#14263a;--mut:#5b6b7c;--line:#c9d4de;--a:#0f6e86;--b:#b8740c;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1a26;--card:#182635;--ink:#e8eef4;--mut:#9aabbc;--line:#30445a;--a:#4cc3dd;--b:#f0ac45}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1a26;--card:#182635;--ink:#e8eef4;--mut:#9aabbc;--line:#30445a;--a:#4cc3dd;--b:#f0ac45}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Vazirmatn,Tahoma,sans-serif;line-height:1.7}
+main{max-width:30rem;margin:auto;padding:1rem}
+h1{font-size:1.35rem;margin:.2rem 0 .8rem}
+h2{font-size:1rem;margin:0 0 .5rem}
+section{background:var(--card);border-radius:14px;padding:1rem;margin-bottom:.8rem}
+label{display:block;font-size:.85rem;color:var(--mut);margin-top:.5rem}
+input,button{font:inherit;color:inherit;border:1px solid var(--line);border-radius:10px;background:transparent}
+input{width:100%;padding:.5rem .7rem;font-size:1.1rem;direction:ltr;text-align:right}
+button{padding:.35rem .6rem;cursor:pointer;flex:1}
+button[aria-pressed=true]{background:var(--a);border-color:var(--a);color:var(--card)}
+:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+.row{display:flex;gap:.4rem;margin-top:.5rem;flex-wrap:wrap}
+small{display:block;color:var(--mut);min-height:1.3em}
+.big{font-size:1.5rem;font-weight:800}
+#bar{height:10px;border-radius:5px;background:var(--b);overflow:hidden;margin:.6rem 0}
+#fill{height:100%;background:var(--a);margin-left:auto}
+#track{direction:ltr;position:relative;height:64px;border-radius:32px;border:2px solid var(--line);touch-action:none;margin-top:.8rem}
+#knob{position:absolute;top:4px;left:calc(50% - 26px);width:52px;height:52px;border-radius:50%;background:var(--ink);color:var(--card);display:grid;place-items:center;cursor:grab;user-select:none;font-size:1.3rem}
+.ends{direction:ltr;display:flex;justify-content:space-between;font-size:.8rem;color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+<h1>ماشین‌حساب رهن و اجاره</h1>
+<section>
+<div class="row" style="margin-top:0"><button id="m1" aria-pressed="true">محاسبه رهن کامل</button><button id="m2" aria-pressed="false">تقسیم مبلغ کل</button></div>
+<div id="p1">
+<label for="d0">رهن (تومان)</label><input id="d0" inputmode="numeric" value="200,000,000"><small></small>
+<label for="r0">اجاره ماهانه (تومان)</label><input id="r0" inputmode="numeric" value="12,000,000"><small></small>
+</div>
+<div id="p2" hidden>
+<label for="f0">مبلغ کل، یعنی رهن کامل (تومان)</label><input id="f0" inputmode="numeric" value="600,000,000"><small></small>
+</div>
+<label for="k">اجاره هر ۱ میلیون رهن (تومان در ماه)</label><input id="k" inputmode="numeric" value="30,000"><small></small>
+</section>
+<section>
+<h2>درصد افزایش</h2>
+<input id="pc" inputmode="decimal" value="0" aria-label="درصد افزایش">
+<div class="row" id="chips"></div>
+</section>
+<section>
+<span>رهن کامل</span> <span id="note" style="color:var(--mut);font-size:.85rem"></span>
+<div class="big" id="full"></div>
+<div id="bar"><div id="fill"></div></div>
+<label for="d" style="color:var(--a)">رهن</label><input id="d" inputmode="numeric"><small></small>
+<label for="r" style="color:var(--b)">اجاره ماهانه</label><input id="r" inputmode="numeric"><small></small>
+<div id="track"><div id="knob" role="slider" tabindex="0" aria-label="جابه‌جایی بین رهن و اجاره">↔</div></div>
+<div class="ends"><span>← اجاره بیشتر</span><span>رهن بیشتر →</span></div>
+<label>تغییر رهن با دکمه</label>
+<div class="row" id="steps" dir="ltr"></div>
+</section>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+const num=s=>parseFloat(String(s).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/٫/g,'.').replace(/[^\d.]/g,''))||0;
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const words=n=>n?(n/1e6).toLocaleString('fa-IR',{maximumFractionDigits:2})+' میلیون تومان':'';
+let mode=1,share=1/3,T=0;
+const rate=()=>(num($('k').value)||30000)/1e6;
+function base(){
+ if(mode==2)return num($('f0').value);
+ return num($('d0').value)+num($('r0').value)/rate();
+}
+function show(skip){
+ const p=num($('pc').value);T=base()*(1+p/100);
+ const d=T*share,r=(T-d)*rate();
+ if(skip!='d')$('d').value=fmt(d);
+ if(skip!='r')$('r').value=fmt(r);
+ $('full').textContent=fmt(T)+' تومان';
+ $('note').textContent=p?'با '+p.toLocaleString('fa-IR')+'٪ افزایش':'';
+ $('fill').style.width=share*100+'%';
+ ['d0','r0','f0','k','d','r'].forEach(i=>$(i).nextElementSibling.textContent=words(num($(i).value)));
+ $('knob').setAttribute('aria-valuetext','رهن '+words(d));
+}
+const clamp=x=>Math.min(1,Math.max(0,x));
+function fromBase(){if(mode==1){const b=base();share=b?num($('d0').value)/b:0}show()}
+['d0','r0','k','f0'].forEach(i=>$(i).oninput=fromBase);
+$('pc').oninput=()=>show();
+$('d').oninput=()=>{share=T?clamp(num($('d').value)/T):0;show('d')};
+$('r').oninput=()=>{share=T?clamp(1-num($('r').value)/rate()/T):0;show('r')};
+['d0','r0','f0','k','d','r'].forEach(i=>$(i).addEventListener('change',e=>{e.target.value=fmt(num(e.target.value));show()}));
+[1,2].forEach(n=>$('m'+n).onclick=()=>{mode=n;[1,2].forEach(x=>{$('m'+x).setAttribute('aria-pressed',x==n);$('p'+x).hidden=x!=n});fromBase()});
+function button(box,text,fn){const b=document.createElement('button');b.textContent=text;b.onclick=fn;$(box).append(b)}
+[0,20,25,30].forEach(p=>button('chips',p.toLocaleString('fa-IR')+'٪',()=>{$('pc').value=p;show()}));
+function move(amount){if(T){share=clamp(share+amount/T);show()}}
+[-50,-10,10,50].forEach(m=>button('steps',(m>0?'+':'−')+Math.abs(m).toLocaleString('fa-IR')+' م',()=>move(m*1e6)));
+const knob=$('knob'),track=$('track');
+let tilt=0,timer=null;
+function stop(){clearInterval(timer);timer=null;tilt=0;knob.style.left='calc(50% - 26px)'}
+knob.onpointerdown=e=>{
+ knob.setPointerCapture(e.pointerId);stop();
+ timer=setInterval(()=>{
+  const a=Math.abs(tilt);if(a<.1)return;
+  move(Math.sign(tilt)*(a<.45?1e6:a<.8?5e6:10e6));
+ },150);
+};
+knob.onpointermove=e=>{
+ if(!timer)return;
+ const box=track.getBoundingClientRect(),half=box.width/2-30;
+ const x=Math.max(-half,Math.min(half,e.clientX-box.left-box.width/2));
+ tilt=x/half;knob.style.left='calc(50% - 26px + '+x+'px)';
+};
+knob.onpointerup=knob.onpointercancel=knob.onlostpointercapture=stop;
+knob.onkeydown=e=>{const s={ArrowRight:1,ArrowLeft:-1}[e.key];if(s){e.preventDefault();move(s*1e6)}};
+fromBase();
+</script>
+</body>
+</html>
